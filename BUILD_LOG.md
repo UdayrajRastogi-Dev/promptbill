@@ -13,3 +13,14 @@
 **Learned:** Applying prompt caching on the recommended model rather than the replaced model prevents inflated savings estimates; clamping savings and sequencing batch after caching keeps totals mathematically consistent.
 **Stuck on:** None
 **Tomorrow:** Build the multi-line workload input form with `localStorage` persistence and the Plain-English AI intake endpoint with Zod schema validation, rate limiting, and manual fallback.
+
+**6B. `BUILD_LOG.md` Mein Day 3 Entry Append Karo:**
+```markdown
+
+## Day 3
+2026-12-13
+**Hours worked:** 3
+**Shipped today:** Built the Plain-English AI intake endpoint (`POST /api/intake`) with Zod schema validation, 1,500-char input cap, per-IP rate limiting, <$5/day spend ceiling, and manual fallback; added 5 intake validation tests (11 tests total); built the multi-line workload form with `localStorage` persistence, AI On/Off toggle, and `Inferred` field badges; documented prompts in `PROMPTS.md`.
+**Learned:** Separating AI intake review from deterministic cost calculation (requiring explicit user review of `Inferred` fields before computing savings) builds user trust and keeps AI strictly out of pricing math.
+**Stuck on:** None
+**Tomorrow:** Build the full Results Page with lever contribution charts, Top-3 model comparison table, conditional CTAs (>$1k vs <$50/mo), shareable public URL (`/report/[id]`), dynamic OG image (`/api/og`), and lead capture with database + email delivery.
