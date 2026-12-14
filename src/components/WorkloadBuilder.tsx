@@ -28,6 +28,7 @@ import {
   type InferredFieldKey,
   type ParsedWorkloadLine,
 } from '@/lib/intake-schema';
+import OptimizationReportView from '@/components/OptimizationReportView';
 
 const STORAGE_KEY = 'promptbill_workload_lines_v1';
 
@@ -636,59 +637,8 @@ export default function WorkloadBuilder() {
         </div>
       </section>
 
-      {/* 3. Deterministic Cost Preview (Full Charts, Shareable URL & Lead Capture coming on Day 4) */}
-      {report && (
-        <section className="rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-6 shadow-2xl space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">
-                Current Monthly Spend
-              </p>
-              <p className="mt-1 text-2xl font-bold text-white">
-                ${report.totalCurrentMonthly.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">
-                Optimised Monthly Spend
-              </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-400">
-                ${report.totalOptimizedMonthly.toLocaleString()}
-              </p>
-            </div>
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-              <p className="text-xs uppercase tracking-wider text-emerald-300">
-                Potential Annual Savings
-              </p>
-              <p className="mt-1 text-2xl font-bold text-emerald-300">
-                ${report.totalAnnualSavings.toLocaleString()}/yr
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {report.lines.map((item) => (
-              <div
-                key={item.lineId}
-                className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-white">
-                  <span>
-                    {item.label}: {item.currentModel.name} (${item.currentMonthlyCost}/mo) →{' '}
-                    <span className="text-emerald-400">
-                      {item.recommendedModel.name} (${item.optimizedMonthlyCost}/mo)
-                    </span>
-                  </span>
-                  <span className="text-emerald-300 font-semibold">
-                    Save ${item.monthlySavings}/mo
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-400">{item.reason}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* 3. Full Results Dashboard, Shareable URL & Lead Capture */}
+      {report && <OptimizationReportView report={report} lines={lines} />}
     </div>
   );
 }
