@@ -61,9 +61,9 @@ const SAMPLE_PROMPTS = [
   'Coding assistant on Claude Sonnet 4 doing 25k completions/mo (3k input, 800 output tokens) plus a RAG search endpoint handling 120k queries/mo on Gemini 2.5 Pro.',
 ];
 
-function createDefaultLine(index = 1): ParsedWorkloadLine {
+function createDefaultLine(index = 1, customId?: string): ParsedWorkloadLine {
   return {
-    id: `line-${Date.now()}-${index}`,
+    id: customId ?? `line-default-${index}`,
     label: `Workload #${index}`,
     currentModelId: 'openai/gpt-4o',
     requestsPerMonth: 50_000,
@@ -213,7 +213,10 @@ export default function WorkloadBuilder() {
   }
 
   function addLine() {
-    setLines((prev) => [...prev, createDefaultLine(prev.length + 1)]);
+    setLines((prev) => [
+      ...prev,
+      createDefaultLine(prev.length + 1, `line-${Date.now()}-${prev.length + 1}`),
+    ]);
   }
 
   function removeLine(id: string) {
