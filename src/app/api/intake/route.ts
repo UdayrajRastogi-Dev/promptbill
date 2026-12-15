@@ -141,56 +141,79 @@ async function callLLMWithTimeout(description: string): Promise<unknown> {
 
   if (geminiKey) {
     const geminiModels = [
-      'gemini-3.8-flash',
-      'gemini-3.5-flash-lite',
       'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.5-pro',
+      'gemini-2.0-flash',
     ] as const;
     let res: Response | null = null;
     let usedModel: string = geminiModels[0];
     let lastErrText = '';
 
+    const fetchGeminiModel = (model: string, signal: AbortSignal) =>
+      fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 2048,
+              responseMimeType: 'application/json',
+            },
+          }),
+        }
+      );
+
     for (let i = 0; i < geminiModels.length; i += 1) {
       const model = geminiModels[i];
       usedModel = model;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
 
-      try {
-        const attempt = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
-                  ],
-                },
-              ],
-              generationConfig: {
-                temperature: 0.1,
-                maxOutputTokens: 2048,
-                responseMimeType: 'application/json',
-              },
-            }),
+      for (let tryIndex = 0; tryIndex < 2; tryIndex += 1) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
+
+        try {
+          const attempt = await fetchGeminiModel(model, controller.signal);
+
+          if (attempt.ok) {
+            res = attempt;
+            break;
           }
-        );
 
-        if (attempt.ok) {
-          res = attempt;
+          console.warn(
+            `[api/intake] Gemini model ${model} returned HTTP ${attempt.status} (attempt ${tryIndex + 1})`
+          );
+          lastErrText = `HTTP ${attempt.status}: ${(await attempt.text()).slice(0, 300)}`;
+
+          if ((attempt.status === 503 || attempt.status === 429) && tryIndex === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            continue;
+          }
           break;
+        } catch (attemptErr) {
+          console.warn(
+            `[api/intake] Gemini model ${model} error (attempt ${tryIndex + 1}):`,
+            attemptErr
+          );
+          lastErrText =
+            attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+          break;
+        } finally {
+          clearTimeout(timeout);
         }
-
-        lastErrText = `HTTP ${attempt.status}: ${(await attempt.text()).slice(0, 300)}`;
-      } catch (attemptErr) {
-        lastErrText =
-          attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
-      } finally {
-        clearTimeout(timeout);
       }
+
+      if (res?.ok) break;
 
       if (i < geminiModels.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, 500));
