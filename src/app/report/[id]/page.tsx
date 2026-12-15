@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
@@ -43,22 +44,49 @@ export async function generateMetadata({
   };
 }
 
-export default async function SharedReportPage({ params }: ReportPageProps) {
+function ReportLoadingFallback() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading optimization report"
+      className="luxury-card rounded-2xl sm:rounded-3xl border-[#D4AF37]/25 p-6 sm:p-8 space-y-8 animate-pulse"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+        <div className="space-y-2.5">
+          <div className="h-3.5 w-52 rounded bg-[#D4AF37]/20" />
+          <div className="h-7 w-72 rounded bg-white/10" />
+        </div>
+        <div className="flex gap-2.5">
+          <div className="h-9 w-36 rounded-xl bg-white/[0.06]" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((idx) => (
+          <div
+            key={idx}
+            className={`h-24 rounded-xl border p-4 ${
+              idx === 3
+                ? 'border-[#D4AF37]/30 bg-[#D4AF37]/10'
+                : 'border-white/[0.08] bg-[#0B0B0E]'
+            }`}
+          />
+        ))}
+      </div>
+
+      <div className="h-40 rounded-2xl border border-white/[0.08] bg-[#0B0B0E]" />
+    </div>
+  );
+}
+
+async function ReportContent({ params }: ReportPageProps) {
   const { id } = await params;
   const lines = decodeReportId(id);
 
   if (!lines) {
     return (
-      <main className="min-h-screen bg-[#060608] text-[#F5F5F2] relative flex items-center justify-center px-4">
-        <div className="fixed inset-0 z-0 pointer-events-none">
-          <NeonGlyphs
-            colors={['#F3DC8B', '#D4AF37', '#C48B45', '#38B28B', '#E8C96A']}
-            characters="0123456789$%{}[]<>/*+-=#@TOKENLLM"
-            density={0.08}
-            glow={0.6}
-          />
-        </div>
-        <div className="relative z-10 max-w-md luxury-card rounded-2xl p-8 text-center space-y-4">
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="max-w-md w-full luxury-card rounded-2xl p-8 text-center space-y-4">
           <h1 className="text-2xl font-bold text-[#F5F5F2]">
             Invalid or Expired Report Link
           </h1>
@@ -73,12 +101,23 @@ export default async function SharedReportPage({ params }: ReportPageProps) {
             Audit Your LLM Spend
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   const report = optimizeWorkload(lines);
 
+  return (
+    <OptimizationReportView
+      report={report}
+      lines={lines}
+      existingReportId={id}
+      isSharedView
+    />
+  );
+}
+
+export default function SharedReportPage({ params }: ReportPageProps) {
   return (
     <div className="min-h-screen bg-[#060608] text-[#F5F5F2] relative overflow-x-clip">
       {/* Looping WebGL2 3D Floating Token-Glyph Background */}
@@ -143,12 +182,9 @@ export default async function SharedReportPage({ params }: ReportPageProps) {
       </nav>
 
       <main className="relative z-10 mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <OptimizationReportView
-          report={report}
-          lines={lines}
-          existingReportId={id}
-          isSharedView
-        />
+        <Suspense fallback={<ReportLoadingFallback />}>
+          <ReportContent params={params} />
+        </Suspense>
       </main>
     </div>
   );

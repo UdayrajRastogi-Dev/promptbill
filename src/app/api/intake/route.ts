@@ -73,13 +73,22 @@ Rules:
 4. CRITICAL: Include EVERY estimated/assumed field name in "inferredFields" so the UI can flag them for user review.
 5. Output ONLY valid JSON. Do not include markdown fences or extra commentary.`;
 
+function parseJsonResponse(raw: string): unknown {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 async function callLLMWithTimeout(description: string): Promise<unknown> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
+  const timeout = setTimeout(() => controller.abort(), 25_000);
 
   try {
-    const openAiKey = process.env.OPENAI_API_KEY;
-    const geminiKey = process.env.GEMINI_API_KEY;
+    const openAiKey = process.env.OPENAI_API_KEY?.trim();
+    const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (openAiKey) {
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -102,7 +111,8 @@ async function callLLMWithTimeout(description: string): Promise<unknown> {
       });
 
       if (!res.ok) {
-        throw new Error(`OpenAI API returned HTTP ${res.status}`);
+        const errText = (await res.text()).slice(0, 300);
+        throw new Error(`OpenAI API returned HTTP ${res.status}: ${errText}`);
       }
 
       const data = (await res.json()) as {
@@ -119,35 +129,67 @@ async function callLLMWithTimeout(description: string): Promise<unknown> {
 
       const text = data.choices?.[0]?.message?.content;
       if (!text) throw new Error('Empty response from OpenAI');
-      return JSON.parse(text);
+      return parseJsonResponse(text);
     }
 
     if (geminiKey) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.1,
-              maxOutputTokens: 900,
-              responseMimeType: 'application/json',
-            },
-          }),
-        }
-      );
+      const geminiModels = [
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+      ] as const;
+      let res: Response | null = null;
+      let usedModel: string = geminiModels[0];
+      let lastErrText = '';
 
-      if (!res.ok) {
-        throw new Error(`Gemini API returned HTTP ${res.status}`);
+      for (let i = 0; i < geminiModels.length; i += 1) {
+        const model = geminiModels[i];
+        usedModel = model;
+        try {
+          const attempt = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents: [
+                  {
+                    parts: [
+                      { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
+                    ],
+                  },
+                ],
+                generationConfig: {
+                  temperature: 0.1,
+                  maxOutputTokens: 2048,
+                  responseMimeType: 'application/json',
+                },
+              }),
+            }
+          );
+
+          if (attempt.ok) {
+            res = attempt;
+            break;
+          }
+
+          lastErrText = `HTTP ${attempt.status}: ${(await attempt.text()).slice(0, 300)}`;
+        } catch (attemptErr) {
+          if (controller.signal.aborted) {
+            throw attemptErr;
+          }
+          lastErrText =
+            attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+        }
+
+        if (i < geminiModels.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      }
+
+      if (!res || !res.ok) {
+        throw new Error(`Gemini API (${usedModel}) failed: ${lastErrText}`);
       }
 
       const data = (await res.json()) as {
@@ -160,8 +202,8 @@ async function callLLMWithTimeout(description: string): Promise<unknown> {
       dailyTracker.callCount += 1;
 
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('Empty response from Gemini');
-      return JSON.parse(text);
+      if (!text) throw new Error(`Empty response from Gemini (${usedModel})`);
+      return parseJsonResponse(text);
     }
 
     throw new Error('NO_API_KEY_CONFIGURED');
@@ -244,6 +286,7 @@ export async function POST(req: NextRequest) {
       notes: normalized.notes,
     });
   } catch (err) {
+    console.error('[api/intake] LLM fallback:', err);
     const message =
       err instanceof Error && err.message === 'NO_API_KEY_CONFIGURED'
         ? 'AI intake key is not configured on this server. Using manual form mode.'

@@ -70,13 +70,61 @@ const QUALITY_LABELS: Record<QualityRequirement, string> = {
   cheapest_that_works: 'Cheapest that works',
 };
 
-const SCENARIO_PRESETS = [
+interface ScenarioPreset {
+  id: 'support-tagger' | 'coding-rag';
+  title: string;
+  subtitle: string;
+  prompt: string;
+  lines: ParsedWorkloadLine[];
+}
+
+const SCENARIO_PRESETS: ScenarioPreset[] = [
   {
     id: 'support-tagger',
     title: 'Support Bot + Nightly Tagger',
     subtitle: '40k GPT-4o chats + 200k batch ticket classifications',
     prompt:
       'We run a support bot on GPT-4o, about 40k chats a month with a long system prompt, and a nightly job that tags 200k tickets.',
+    lines: [
+      {
+        id: 'preset-support-1',
+        label: 'Customer Support Bot',
+        currentModelId: 'openai/gpt-4o',
+        requestsPerMonth: 40_000,
+        avgInputTokens: 2_200,
+        avgOutputTokens: 350,
+        taskType: 'chat',
+        qualityRequirement: 'good_enough',
+        repeatedPrefixRatio: 0.7,
+        batchableRatio: 0,
+        inferredFields: [
+          'avgInputTokens',
+          'avgOutputTokens',
+          'qualityRequirement',
+          'repeatedPrefixRatio',
+        ],
+      },
+      {
+        id: 'preset-support-2',
+        label: 'Nightly Ticket Tagger',
+        currentModelId: 'openai/gpt-4o',
+        requestsPerMonth: 200_000,
+        avgInputTokens: 600,
+        avgOutputTokens: 60,
+        taskType: 'classification_extraction',
+        qualityRequirement: 'cheapest_that_works',
+        repeatedPrefixRatio: 0.4,
+        batchableRatio: 1,
+        inferredFields: [
+          'currentModelId',
+          'avgInputTokens',
+          'avgOutputTokens',
+          'qualityRequirement',
+          'repeatedPrefixRatio',
+          'batchableRatio',
+        ],
+      },
+    ],
   },
   {
     id: 'coding-rag',
@@ -84,8 +132,41 @@ const SCENARIO_PRESETS = [
     subtitle: '25k Claude Sonnet 4 completions + 120k Gemini 2.5 Pro queries',
     prompt:
       'Coding assistant on Claude Sonnet 4 doing 25k completions/mo (3k input, 800 output tokens) plus a RAG search endpoint handling 120k queries/mo on Gemini 2.5 Pro.',
+    lines: [
+      {
+        id: 'preset-coding-1',
+        label: 'Coding Assistant',
+        currentModelId: 'anthropic/claude-sonnet-4',
+        requestsPerMonth: 25_000,
+        avgInputTokens: 3_000,
+        avgOutputTokens: 800,
+        taskType: 'code_generation',
+        qualityRequirement: 'must_stay_frontier',
+        repeatedPrefixRatio: 0.55,
+        batchableRatio: 0,
+        inferredFields: ['qualityRequirement', 'repeatedPrefixRatio'],
+      },
+      {
+        id: 'preset-coding-2',
+        label: 'RAG Search Endpoint',
+        currentModelId: 'google/gemini-2.5-pro',
+        requestsPerMonth: 120_000,
+        avgInputTokens: 2_500,
+        avgOutputTokens: 300,
+        taskType: 'rag_qa',
+        qualityRequirement: 'good_enough',
+        repeatedPrefixRatio: 0.6,
+        batchableRatio: 0,
+        inferredFields: [
+          'avgInputTokens',
+          'avgOutputTokens',
+          'qualityRequirement',
+          'repeatedPrefixRatio',
+        ],
+      },
+    ],
   },
-] as const;
+];
 
 function createDefaultLine(index = 1, customId?: string): ParsedWorkloadLine {
   return {
@@ -287,6 +368,22 @@ export default function WorkloadBuilder() {
     setReport(optimizeWorkload(cleanLines));
   }
 
+  function handleSelectPreset(preset: ScenarioPreset) {
+    setDescription(preset.prompt);
+    setLines(
+      preset.lines.map((line) => ({
+        ...line,
+        inferredFields: [...line.inferredFields],
+      }))
+    );
+    setReport(null);
+    setPendingReview(true);
+    setIntakeNotice({
+      type: 'success',
+      text: `Auto-filled ${preset.lines.length} workload line(s) from the "${preset.title}" preset. Review the highlighted "Inferred" fields below, then click Calculate Savings Report.`,
+    });
+  }
+
   function renderInferredBadge(line: ParsedWorkloadLine, field: InferredFieldKey) {
     if (!line.inferredFields.includes(field)) return null;
     return (
@@ -364,7 +461,7 @@ export default function WorkloadBuilder() {
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => setDescription(preset.prompt)}
+                  onClick={() => handleSelectPreset(preset)}
                   className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#111115] p-3.5 text-left hover:-translate-y-0.5 hover:border-[#D4AF37]/50 hover:bg-[#16161B] hover:shadow-lg transition-all duration-300"
                 >
                   <div className="flex items-center gap-3 min-w-0">

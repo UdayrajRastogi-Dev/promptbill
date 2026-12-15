@@ -3,8 +3,6 @@ import { NextRequest } from 'next/server';
 import { decodeReportId, DEMO_WORKLOAD_LINES } from '@/lib/report-share';
 import { optimizeWorkload } from '@/lib/cost-engine';
 
-export const runtime = 'edge';
-
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id') ?? 'demo';
