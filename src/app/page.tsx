@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ShieldCheck, Sparkles, Zap } from 'lucide-react';
 import WorkloadBuilder from '@/components/WorkloadBuilder';
-import HoloMosaic from '@/components/HoloMosaic';
+import NeonGlyphs from '@/components/NeonGlyphs';
 
 const SUPPORTED_PROVIDERS = [
   { name: 'OpenAI', dot: 'bg-[#38B28B]' },
@@ -15,35 +15,27 @@ const SUPPORTED_PROVIDERS = [
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#060608] text-[#F5F5F2] relative overflow-x-clip">
-      {/* Looping WebGL2 Luxury Champagne & Obsidian Mosaic Background */}
+      {/* Looping WebGL2 3D Floating Token-Glyph Background */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <HoloMosaic
-          bands={1.25}
-          bevel={0.38}
-          color="#060608"
-          fade={0.15}
-          flipOnClick={true}
-          gap={0.07}
-          glitter={0.65}
-          grain={0.06}
-          intensity={1.15}
-          intro={true}
-          metalColor="#e8c96a"
+        <NeonGlyphs
+          colors={['#F3DC8B', '#D4AF37', '#C48B45', '#38B28B', '#E8C96A']}
+          characters="0123456789$%{}[]<>/*+-=#@TOKENLLM"
+          cellSize={16}
+          depth={12}
+          tilt={25}
+          turn={0}
+          perspective={60}
+          sway={0.45}
+          density={0.09}
+          trails={0.25}
+          glow={0.65}
+          flicker={0.4}
+          scramble={0.45}
+          brightness={0.95}
+          fade={0.75}
+          aberration={0.35}
           mouseInteraction={true}
-          mouseRadius={0.25}
-          mouseStrength={0.9}
-          opacity={0.92}
-          ripple={0.55}
-          roundness={0.14}
-          saturation={0.28}
-          scatter={0.32}
-          sheen={0.75}
-          softness={0.55}
-          spectrum="warm"
-          speed={0.42}
-          swirl={1.0}
-          tileSize={1.05}
-          tilt={0.35}
+          burstOnClick={true}
         />
       </div>
 
@@ -80,9 +72,12 @@ export default function HomePage() {
               <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
               Deterministic Engine • 18 Models
             </span>
-            <Link className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#111114]/90 px-3.5 py-2 text-xs font-semibold text-[#F5F5F2] hover:border-[#D4AF37]/60 hover:text-[#E8C96A] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300" href="/report/demo">
+            <Link
+              href="/report/demo"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#111114]/90 px-3.5 py-2 text-xs font-semibold text-[#F5F5F2] hover:border-[#D4AF37]/60 hover:text-[#E8C96A] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
+            >
               View Demo Report
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]"/>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
             </Link>
           </div>
         </div>
@@ -95,7 +90,7 @@ export default function HomePage() {
           {/* Left Hero Copy */}
           <div className="lg:col-span-7 space-y-6 animate-fade-in-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3.5 py-1 text-xs font-medium text-[#E8C96A]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]"/>
+              <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" />
               Enterprise LLM Cost &amp; Spend Intelligence
             </div>
 
@@ -118,9 +113,12 @@ export default function HomePage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F3DC8B] via-[#D4AF37] to-[#B8922A] px-5 py-3 text-sm font-bold text-[#060608] shadow-lg shadow-[#D4AF37]/20 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
               >
                 Start Free Spend Audit
-                <ArrowRight className="h-4 w-4"/>
+                <ArrowRight className="h-4 w-4" />
               </a>
-              <Link className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#111114]/80 px-4 py-3 text-sm font-semibold text-[#E5E5E0] hover:border-[#D4AF37]/50 hover:text-[#E8C96A] transition-all duration-300" href="/report/demo">
+              <Link
+                href="/report/demo"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#111114]/80 px-4 py-3 text-sm font-semibold text-[#E5E5E0] hover:border-[#D4AF37]/50 hover:text-[#E8C96A] transition-all duration-300"
+              >
                 Explore Sample Report
               </Link>
             </div>
@@ -198,10 +196,13 @@ export default function HomePage() {
               </div>
 
               <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-xs">
-                <span className="text-[#7A7A85]">Click empty background to ripple tiles</span>
-                <Link className="font-semibold text-[#E8C96A] hover:underline inline-flex items-center gap-1" href="/report/demo">
+                <span className="text-[#7A7A85]">Click background to burst token glyphs</span>
+                <Link
+                  href="/report/demo"
+                  className="font-semibold text-[#E8C96A] hover:underline inline-flex items-center gap-1"
+                >
                   Inspect breakdown
-                  <ArrowRight className="h-3 w-3"/>
+                  <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
             </div>
@@ -215,23 +216,23 @@ export default function HomePage() {
         />
 
         <div id="audit-workspace">
-          <WorkloadBuilder/>
+          <WorkloadBuilder />
         </div>
 
         {/* Footer */}
         <footer className="mt-16 border-t border-white/[0.08] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#7A7A85]">
           <div className="flex items-center gap-2">
-            <Zap className="h-3.5 w-3.5 text-[#D4AF37]"/>
+            <Zap className="h-3.5 w-3.5 text-[#D4AF37]" />
             <span>
               PromptBill by Meterline — Zero AI used in pricing calculations. All rates verified from published provider pricing pages.
             </span>
           </div>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1 text-[#9A9AA2]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#38B28B]"/>
+              <ShieldCheck className="h-3.5 w-3.5 text-[#38B28B]" />
               Deterministic Math
             </span>
-            <Link className="text-[#E8C96A] hover:underline transition" href="/report/demo">
+            <Link href="/report/demo" className="text-[#E8C96A] hover:underline transition">
               Sample Enterprise Audit →
             </Link>
           </div>

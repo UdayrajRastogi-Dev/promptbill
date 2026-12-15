@@ -1,42 +1,31 @@
-# Pricing Sources
+# Published Provider Pricing Sources
 
-All prices below are per 1M tokens in USD, verified from official provider pricing pages.
+All token rates in `src/lib/pricing.ts` are hardcoded from published provider API pricing pages (USD per 1,000,000 tokens) and updated manually—no LLM is ever used to guess or look up prices at runtime.
 
-## OpenAI
-GPT-4o: input $2.50 / output $10.00 per 1M tokens https://openai.com/api/pricing/ checked 2026-12-11
-GPT-4.1 Mini: input $0.40 / output $1.60 per 1M tokens https://openai.com/api/pricing/ checked 2026-12-11
-GPT-4o Mini: input $0.15 / output $0.60 per 1M tokens https://openai.com/api/pricing/ checked 2026-12-11
-Prompt caching: write $2.50 / read $1.25 per 1M tokens https://openai.com/api/pricing/ checked 2026-12-11
-Batch API: 50% discount on input and output https://openai.com/api/pricing/ checked 2026-12-11
+## 1. Per-Million Token Rates (`src/lib/pricing.ts`)
+| Provider | Model ID | Input ($/1M) | Output ($/1M) | Cache Read Discount | Batch Discount | Quality Tier |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **OpenAI** | `openai/gpt-4o` | $2.50 | $10.00 | 50% off | 50% off | Frontier (3) |
+| **OpenAI** | `openai/gpt-4o-mini` | $0.15 | $0.60 | 50% off | 50% off | Good Enough (2) |
+| **OpenAI** | `openai/o3-mini` | $1.10 | $4.40 | 50% off | 50% off | Frontier (3) |
+| **Anthropic** | `anthropic/claude-opus-4` | $15.00 | $75.00 | 90% off | 50% off | Frontier (3) |
+| **Anthropic** | `anthropic/claude-sonnet-4` | $3.00 | $15.00 | 90% off | 50% off | Frontier (3) |
+| **Anthropic** | `anthropic/claude-haiku-3.5` | $0.80 | $4.00 | 90% off | 50% off | Good Enough (2) |
+| **Google** | `google/gemini-2.5-pro` | $1.25 | $10.00 | 75% off | 50% off | Frontier (3) |
+| **Google** | `google/gemini-2.5-flash` | $0.15 | $0.60 | 75% off | 50% off | Good Enough (2) |
+| **Google** | `google/gemini-2.0-flash-lite` | $0.075 | $0.30 | 75% off | 50% off | Basic (1) |
+| **Mistral** | `mistral/mistral-large` | $2.00 | $6.00 | 0% | 50% off | Frontier (3) |
+| **Mistral** | `mistral/mistral-small` | $0.10 | $0.30 | 0% | 50% off | Good Enough (2) |
+| **Mistral** | `mistral/ministral-8b` | $0.10 | $0.10 | 0% | 50% off | Basic (1) |
+| **DeepSeek** | `deepseek/deepseek-r1` | $0.55 | $2.19 | 75% off | 0% | Frontier (3) |
+| **DeepSeek** | `deepseek/deepseek-chat` | $0.27 | $1.10 | 75% off | 0% | Good Enough (2) |
+| **Groq** | `groq/llama-3.3-70b` | $0.59 | $0.79 | 0% | 0% | Good Enough (2) |
+| **Groq** | `groq/llama-3.1-8b` | $0.05 | $0.08 | 0% | 0% | Basic (1) |
 
-## Anthropic
-Claude Sonnet 4: input $3.00 / output $15.00 per 1M tokens https://www.anthropic.com/pricing checked 2026-12-11
-Claude 3.5 Sonnet: input $3.00 / output $15.00 per 1M tokens https://www.anthropic.com/pricing checked 2026-12-11
-Claude 3.5 Haiku: input $0.80 / output $4.00 per 1M tokens https://www.anthropic.com/pricing checked 2026-12-11
-Prompt caching: write 1.25x base / read 0.1x base per 1M tokens https://www.anthropic.com/pricing checked 2026-12-11
-Batch API: 50% discount on input and output https://www.anthropic.com/pricing checked 2026-12-11
-
-## Google (Gemini)
-Gemini 2.5 Pro: input $1.25 / output $10.00 per 1M tokens https://ai.google.dev/pricing checked 2026-12-11
-Gemini 2.5 Flash: input $0.15 / output $0.60 per 1M tokens https://ai.google.dev/pricing checked 2026-12-11
-Gemini 2.0 Flash-Lite: input $0.075 / output $0.30 per 1M tokens https://ai.google.dev/pricing checked 2026-12-11
-Prompt caching: read ~75% off base input per 1M tokens https://ai.google.dev/pricing checked 2026-12-11
-Batch API: 50% discount https://ai.google.dev/pricing checked 2026-12-11
-
-## Mistral
-Mistral Large: input $2.00 / output $6.00 per 1M tokens https://mistral.ai/technology/#pricing checked 2026-12-11
-Mistral Small: input $0.10 / output $0.30 per 1M tokens https://mistral.ai/technology/#pricing checked 2026-12-11
-Ministral 8B: input $0.10 / output $0.10 per 1M tokens https://mistral.ai/technology/#pricing checked 2026-12-11
-Batch API: 50% discount https://mistral.ai/technology/#pricing checked 2026-12-11
-
-## DeepSeek
-DeepSeek R1 (Reasoner): input $0.55 / output $2.19 per 1M tokens https://api-docs.deepseek.com/quick_start/pricing checked 2026-12-11
-DeepSeek V3 (Chat): input $0.27 / output $1.10 per 1M tokens https://api-docs.deepseek.com/quick_start/pricing checked 2026-12-11
-DeepSeek V3 (Off-Peak / Lite): input $0.135 / output $0.55 per 1M tokens https://api-docs.deepseek.com/quick_start/pricing checked 2026-12-11
-Prompt caching: cache hit $0.07-$0.14 per 1M tokens https://api-docs.deepseek.com/quick_start/pricing checked 2026-12-11
-
-## Groq (Hosted Open-Weight Llama)
-Llama 3.3 70B: input $0.59 / output $0.79 per 1M tokens https://groq.com/pricing/ checked 2026-12-11
-Llama 4 Scout 17B: input $0.11 / output $0.34 per 1M tokens https://groq.com/pricing/ checked 2026-12-11
-Llama 3.1 8B Instant: input $0.05 / output $0.08 per 1M tokens https://groq.com/pricing/ checked 2026-12-11
-Batch API: 50% discount https://groq.com/pricing/ checked 2026-12-11
+## 2. Official Reference URLs
+- **OpenAI API Pricing:** [https://openai.com/api/pricing/](https://openai.com/api/pricing/)
+- **Anthropic Claude Pricing:** [https://www.anthropic.com/pricing](https://www.anthropic.com/pricing)
+- **Google Gemini Developer API Pricing:** [https://ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- **Mistral AI Pricing:** [https://mistral.ai/products/la-plateforme#pricing](https://mistral.ai/products/la-plateforme#pricing)
+- **DeepSeek API Pricing:** [https://api-docs.deepseek.com/quick_start/pricing](https://api-docs.deepseek.com/quick_start/pricing)
+- **Groq On-Demand Pricing:** [https://groq.com/pricing/](https://groq.com/pricing/)

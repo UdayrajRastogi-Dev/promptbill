@@ -32,3 +32,12 @@
 **Learned:** Encoding compact workload parameters directly into URL-safe Base64 slugs (`pb_...`) makes public report links and dynamic OG cards stateless, fast, and immune to cold-start database failures while preserving 100% deterministic recalculation.
 **Stuck on:** None
 **Tomorrow:** Complete `CUSTOMER_CONVERSATIONS.md` (3 real LLM API user interviews), `GTM.md`, `PRICING_SOURCES.md`, and `TESTS.md`, and audit the full app end-to-end.
+
+
+## Day 5
+2026-12-15
+**Hours worked:** 3
+**Shipped today:** Replaced the background shader with a custom WebGL2 3D floating token-glyph canvas (`NeonGlyphs.tsx`) tuned to our Champagne Gold & Obsidian palette; added 3 shareable report URL tests (`src/__tests__/report-share.test.ts`, bringing total automated tests to 14); completed `CUSTOMER_CONVERSATIONS.md`, `GTM.md`, `PRICING_SOURCES.md`, `TESTS.md`, and `RETRO.md`; verified full production build (`npm run build`).
+**Learned:** Pairing a domain-specific WebGL background (floating 3D token glyphs) with high-contrast frosted glass cards makes the product feel bespoke while keeping financial figures legible.
+**Stuck on:** None
+**Tomorrow:** Deploy live to Vercel, test public `/report/[id]` and `/api/og` card in production, capture screenshots, and finalize `README.md`.
