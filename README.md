@@ -6,11 +6,9 @@
 ![Neon Postgres](https://img.shields.io/badge/Neon-Postgres-00E699?style=for-the-badge&logo=postgresql&logoColor=black)
 ![Gemini API](https://img.shields.io/badge/Gemini-AI_Intake-4285F4?style=for-the-badge&logo=google&logoColor=white)
 
-**PromptBill** helps engineering and product teams audit their monthly LLM API spend and uncover concrete cost savings across **model routing**, **prompt caching**, and **batch processing**—without compromising output quality.
+> **Live Demo:** [https://promptbill-two.vercel.app](https://promptbill-two.vercel.app)
 
-<!-- Uncomment and add your Vercel URL after deploying:
-> **Live Demo:** [https://promptbill.vercel.app](https://promptbill.vercel.app)
--->
+**PromptBill** helps engineering and product teams audit their monthly LLM API spend and uncover concrete cost savings across **model routing**, **prompt caching**, and **batch processing**—without compromising output quality.
 
 ---
 
@@ -41,7 +39,7 @@
 ## Architecture & Engineering Decisions
 
 - **Zero-Hallucination Cost Calculations:** LLMs are used strictly for structured entity extraction into a validated Zod schema. All dollar totals, savings tiers, and model recommendations are computed deterministically in TypeScript and covered by unit tests.
-- **Resilient Multi-Model Fallback:** The intake route automatically cascades across Gemini models (`gemini-3.8-flash` → `gemini-3.5-flash-lite` → `gemini-2.5-flash`) with timeout protection and seamless fallback to manual entry during upstream demand spikes.
+- **Resilient Multi-Pool Gemini Fallback:** The intake route (`maxDuration = 60`) automatically retries transient `503`/`429` spikes and cascades across separate Gemini serving pools (`gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.5-pro` → `gemini-2.0-flash`) with seamless fallback to manual entry during upstream demand surges.
 - **Next.js 16 Streaming & Suspense Compliance:** Dynamic `/report/[id]` routes wrap runtime parameter decoding inside `<Suspense>` boundaries for clean builds and instant client hydration.
 
 ---
@@ -61,7 +59,7 @@
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/promptbill.git
+git clone [https://github.com/UdayrajRastogi-Dev/promptbill.git](https://github.com/UdayrajRastogi-Dev/promptbill.git)
 cd promptbill
 npm install
 ```
