@@ -5,6 +5,8 @@ import {
   validateAndNormalizeIntake,
 } from '@/lib/intake-schema';
 
+export const maxDuration = 60;
+
 // In-memory rate limiter & daily spend cap (single-instance safe; Redis/DB documented for multi-node)
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const MAX_REQUESTS_PER_IP = 10;
@@ -82,20 +84,22 @@ function parseJsonResponse(raw: string): unknown {
   return JSON.parse(cleaned);
 }
 
+const PER_MODEL_TIMEOUT_MS = 15_000;
+
 async function callLLMWithTimeout(description: string): Promise<unknown> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
-  try {
-    const openAiKey = process.env.OPENAI_API_KEY?.trim();
-    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  if (openaiKey) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
 
-    if (openAiKey) {
+    try {
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${openAiKey}`,
+          Authorization: `Bearer ${openaiKey}`,
         },
         signal: controller.signal,
         body: JSON.stringify({
@@ -130,86 +134,88 @@ async function callLLMWithTimeout(description: string): Promise<unknown> {
       const text = data.choices?.[0]?.message?.content;
       if (!text) throw new Error('Empty response from OpenAI');
       return parseJsonResponse(text);
+    } finally {
+      clearTimeout(timeout);
     }
-
-    if (geminiKey) {
-      const geminiModels = [
-        'gemini-3.8-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-2.5-flash',
-      ] as const;
-      let res: Response | null = null;
-      let usedModel: string = geminiModels[0];
-      let lastErrText = '';
-
-      for (let i = 0; i < geminiModels.length; i += 1) {
-        const model = geminiModels[i];
-        usedModel = model;
-        try {
-          const attempt = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
-              body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
-                    ],
-                  },
-                ],
-                generationConfig: {
-                  temperature: 0.1,
-                  maxOutputTokens: 2048,
-                  responseMimeType: 'application/json',
-                },
-              }),
-            }
-          );
-
-          if (attempt.ok) {
-            res = attempt;
-            break;
-          }
-
-          lastErrText = `HTTP ${attempt.status}: ${(await attempt.text()).slice(0, 300)}`;
-        } catch (attemptErr) {
-          if (controller.signal.aborted) {
-            throw attemptErr;
-          }
-          lastErrText =
-            attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
-        }
-
-        if (i < geminiModels.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
-      }
-
-      if (!res || !res.ok) {
-        throw new Error(`Gemini API (${usedModel}) failed: ${lastErrText}`);
-      }
-
-      const data = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-
-      dailyTracker.estimatedSpendUsd += 0.0005;
-      dailyTracker.callCount += 1;
-
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error(`Empty response from Gemini (${usedModel})`);
-      return parseJsonResponse(text);
-    }
-
-    throw new Error('NO_API_KEY_CONFIGURED');
-  } finally {
-    clearTimeout(timeout);
   }
+
+  if (geminiKey) {
+    const geminiModels = [
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash',
+    ] as const;
+    let res: Response | null = null;
+    let usedModel: string = geminiModels[0];
+    let lastErrText = '';
+
+    for (let i = 0; i < geminiModels.length; i += 1) {
+      const model = geminiModels[i];
+      usedModel = model;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), PER_MODEL_TIMEOUT_MS);
+
+      try {
+        const attempt = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: `${SYSTEM_PROMPT}\n\nUser workload:\n${description}` },
+                  ],
+                },
+              ],
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 2048,
+                responseMimeType: 'application/json',
+              },
+            }),
+          }
+        );
+
+        if (attempt.ok) {
+          res = attempt;
+          break;
+        }
+
+        lastErrText = `HTTP ${attempt.status}: ${(await attempt.text()).slice(0, 300)}`;
+      } catch (attemptErr) {
+        lastErrText =
+          attemptErr instanceof Error ? attemptErr.message : String(attemptErr);
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (i < geminiModels.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
+
+    if (!res || !res.ok) {
+      throw new Error(`Gemini API (${usedModel}) failed: ${lastErrText}`);
+    }
+
+    const data = (await res.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+
+    dailyTracker.estimatedSpendUsd += 0.0005;
+    dailyTracker.callCount += 1;
+
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error(`Empty response from Gemini (${usedModel})`);
+    return parseJsonResponse(text);
+  }
+
+  throw new Error('NO_API_KEY_CONFIGURED');
 }
 
 export async function POST(req: NextRequest) {
