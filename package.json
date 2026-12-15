@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "start": "next start",
-  "lint": "eslint",
-  "test": "vitest run"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25",
+    "@neondatabase/serverless": "^1.2.2",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
     "react": "19.3.1",

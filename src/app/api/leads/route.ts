@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { isDatabaseConfigured, saveLeadToNeon } from '@/lib/db';
 
 const LeadSchema = z.object({
   email: z.string().trim().email('Please enter a valid work email address.'),
@@ -56,9 +57,27 @@ export async function POST(req: NextRequest) {
     createdAt: new Date().toISOString(),
   };
 
-  recentLeads.push(lead);
-  if (recentLeads.length > 500) {
-    recentLeads.shift();
+  let persisted = false;
+  if (isDatabaseConfigured()) {
+    try {
+      persisted = await saveLeadToNeon({
+        email: parsed.data.email,
+        company: parsed.data.company,
+        reportId: parsed.data.reportId ?? 'in-app',
+        estimatedAnnualSavings: parsed.data.estimatedAnnualSavings,
+        savingsTier: parsed.data.savingsTier,
+      });
+    } catch (error) {
+      console.error('Failed to persist lead to Neon Postgres, falling back to memory:', error);
+      persisted = false;
+    }
+  }
+
+  if (!persisted) {
+    recentLeads.push(lead);
+    if (recentLeads.length > 500) {
+      recentLeads.shift();
+    }
   }
 
   // Optional Resend email delivery if RESEND_API_KEY is configured
@@ -99,9 +118,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     success: true,
-    message:
-      lead.savingsTier === 'already_efficient'
-        ? 'Subscribed! We will alert you when cheaper models launch for your workload.'
-        : 'Report saved! Check your inbox for your full cost breakdown and Meterline migration checklist.',
+    persisted,
+    message: 'Saved! Check your inbox for your full optimization checklist.',
   });
 }
